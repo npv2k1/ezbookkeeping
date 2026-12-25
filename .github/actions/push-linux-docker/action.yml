@@ -4,6 +4,10 @@ inputs:
   docker-image-name:
     required: true
     description: "The repository name of the docker image to build."
+  docker-registry:
+    required: false
+    default: ""
+    description: "The docker registry to log in to (e.g. ghcr.io), leave blank for Docker Hub."
   docker-username:
     required: true
     description: "Username for logging in to the docker registry."
@@ -48,6 +52,7 @@ runs:
     - name: Login to DockerHub
       uses: docker/login-action@v4
       with:
+        registry: ${{ inputs.docker-registry }}
         username: ${{ inputs.docker-username }}
         password: ${{ inputs.docker-password }}
 

@@ -59,6 +59,10 @@ func (a *ServerSettingsApi) ServerSettingsJavascriptHandler(c *core.WebContext) 
 
 	if config.EnableMCPServer {
 		a.appendBooleanSetting(builder, "mcp", config.EnableMCPServer)
+
+		if config.EnableMCPFullAccessTools {
+			a.appendBooleanSetting(builder, "mcpfa", config.EnableMCPFullAccessTools)
+		}
 	}
 
 	if config.TextRecognitionLLMConfig != nil && config.TextRecognitionLLMConfig.LLMProvider != "" {

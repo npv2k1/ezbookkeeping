@@ -65,7 +65,7 @@ func startWebServer(c *core.CliContext) error {
 		return err
 	}
 
-	err = mcp.InitializeMCPHandlers(config)
+	err = mcp.InitializeMCPHandlers(config, api.GetMCPFullAccessToolHandlers()...)
 
 	if err != nil {
 		log.BootErrorf(c, "[webserver.startWebServer] initializes mcp handlers failed, because %s", err.Error())

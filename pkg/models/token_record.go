@@ -121,7 +121,7 @@ type TokenInfoResponseSlice []*TokenInfoResponse
 // GetEnabledToolsMark returns the enabled tool mask
 func (c *MCPTokenContext) GetEnabledToolsMark() int64 {
 	if c == nil {
-		return core.MCPAllTools
+		return core.MCPLegacyTools
 	}
 
 	return c.EnabledTools

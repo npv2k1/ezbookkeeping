@@ -207,7 +207,7 @@ import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_TRANSFER
 import { PARSE_TRANSACTION_API_URL_PATH, KnownErrorCode, SPECIFIED_API_NOT_FOUND_ERRORS, PARAMETERIZED_ERRORS, SUPPORTED_PARSE_TRANSACTION_RECORD_ID_TYPES } from '@/consts/api.ts';
 import { OAUTH2_PROVIDER_DISPLAY_NAME } from '@/consts/oauth2.ts';
 import { DEFAULT_DOCUMENT_LANGUAGE_FOR_IMPORT_FILE, SUPPORTED_DOCUMENT_LANGUAGES_FOR_IMPORT_FILE, SUPPORTED_IMPORT_FILE_CATEGORY_AND_TYPES } from '@/consts/import_transaction.ts';
-import { ALL_MCP_TOOLS } from '@/consts/mcp.ts';
+import { ALL_MCP_TOOLS, ALL_FULL_ACCESS_MCP_TOOLS } from '@/consts/mcp.ts';
 
 import {
     type CategorizedAccount,
@@ -303,7 +303,7 @@ import {
     setSessionLanguagePreview
 } from '@/lib/settings.ts';
 
-import { isLanguagePreviewEnabled } from '@/lib/server_settings.ts';
+import { isLanguagePreviewEnabled, isMCPFullAccessToolsEnabled } from '@/lib/server_settings.ts';
 
 import services from '@/lib/services.ts';
 import logger from '@/lib/logger.ts';
@@ -3131,7 +3131,7 @@ function parse(row, index) {
         getAllTransactionExplorerValueMetrics: (operators?: TransactionExplorerValueMetric[]) => getLocalizedNameValue(operators ?? TransactionExplorerValueMetric.values()),
         getAllTransactionExplorerChartTypes: (operators?: TransactionExplorerChartType[]) => getLocalizedNameValue(operators ?? TransactionExplorerChartType.values()),
         getAllTransactionExplorerCustomChartDisplayLayouts: () => getLocalizedDisplayNameAndType(TransactionExplorerCustomChartDisplayLayout.values()),
-        getAllMCPTools: () => getLocalizedNameDisplayName(ALL_MCP_TOOLS),
+        getAllMCPTools: () => getLocalizedNameDisplayName(isMCPFullAccessToolsEnabled() ? [...ALL_MCP_TOOLS, ...ALL_FULL_ACCESS_MCP_TOOLS] : ALL_MCP_TOOLS),
         // get localized info
         getLanguageInfo,
         getEnableDisableOption: (value: boolean) => t(value ? 'Enabled' : 'Disabled'),

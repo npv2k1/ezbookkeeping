@@ -172,7 +172,7 @@ func (a *ModelContextProtocolAPI) ListToolsHandler(c *core.WebContext, jsonRPCRe
 		return nil, errs.ErrNotPermittedToPerformThisAction
 	}
 
-	enabledTools := core.MCPAllTools
+	enabledTools := core.MCPLegacyTools
 
 	if context := c.GetTokenContext(); context != "" {
 		var tokenContext models.MCPTokenContext
@@ -185,6 +185,8 @@ func (a *ModelContextProtocolAPI) ListToolsHandler(c *core.WebContext, jsonRPCRe
 
 		enabledTools = tokenContext.EnabledTools
 	}
+
+	enabledTools = core.GetEffectiveMCPToolsMask(enabledTools, a.CurrentConfig().GrantMCPFullAccessToolsToAllTokens)
 
 	mcpVersion := a.getMCPVersion(c)
 	toolsInfo := mcp.Container.GetMCPTools()

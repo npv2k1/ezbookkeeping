@@ -37,7 +37,7 @@ func TestMCPContainerGetMCPTools(t *testing.T) {
 		allTools |= bit
 	}
 
-	assert.Equal(t, core.MCPAllTools, allTools)
+	assert.Equal(t, core.MCPLegacyTools, allTools)
 }
 
 func TestMCPContainerHandleTool_DisabledTool(t *testing.T) {

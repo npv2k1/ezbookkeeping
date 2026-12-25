@@ -3,7 +3,13 @@ name: Build Snapshot
 on:
   push:
     branches:
-      - main
+      - develop
+
+# Images are pushed to GitHub Container Registry (ghcr.io/<owner>/<repo>) by default,
+# set the repository variables DOCKER_IMAGE_NAME / DOCKER_USERNAME / DOCKER_REGISTRY and secret DOCKER_PASSWORD to use another registry
+permissions:
+  contents: read
+  packages: write
 
 jobs:
   setup:
@@ -30,16 +36,17 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: |
-            ${{ vars.DOCKER_IMAGE_NAME }}
+            ${{ vars.DOCKER_IMAGE_NAME || format('ghcr.io/{0}', github.repository) }}
           tags: |
             type=raw,value=SNAPSHOT-{{date 'YYYYMMDD'}}-${{ github.run_id }}
             type=raw,value=SNAPSHOT-{{date 'YYYYMMDD'}}
             type=raw,value=latest-snapshot
+            type=raw,value=latest
 
       - name: Set up variables
         id: variable
         run: |
-          echo "docker_push=${{ vars.DOCKER_IMAGE_NAME != '' && vars.DOCKER_USERNAME != '' && secrets.DOCKER_PASSWORD != '' }}" >> "$GITHUB_OUTPUT"
+          echo "docker_push=true" >> "$GITHUB_OUTPUT"
           echo "build_unix_time=$(date '+%s')" >> "$GITHUB_OUTPUT"
           echo "build_date=$(date '+%Y%m%d')" >> "$GITHUB_OUTPUT"
           echo "ezbookkeeping_docker_bake_meta_file_path=${{ runner.temp }}/bake-meta.json" >> "$GITHUB_OUTPUT"
@@ -78,9 +85,10 @@ jobs:
           platform: linux/amd64
           platform-name: linux-amd64
           docker-push: ${{ needs.setup.outputs.docker-push }}
-          docker-image-name: ${{ vars.DOCKER_IMAGE_NAME }}
-          docker-username: ${{ vars.DOCKER_USERNAME }}
-          docker-password: ${{ secrets.DOCKER_PASSWORD }}
+          docker-image-name: ${{ vars.DOCKER_IMAGE_NAME || format('ghcr.io/{0}', github.repository) }}
+          docker-registry: ${{ vars.DOCKER_IMAGE_NAME == '' && 'ghcr.io' || vars.DOCKER_REGISTRY }}
+          docker-username: ${{ vars.DOCKER_USERNAME || github.actor }}
+          docker-password: ${{ secrets.DOCKER_PASSWORD || secrets.GITHUB_TOKEN }}
           docker-bake-meta-file-path: ${{ needs.setup.outputs.ezbookkeeping-docker-bake-meta-file-path }}
           docker-bake-meta-artifact-name: ${{ needs.setup.outputs.ezbookkeeping-docker-bake-meta-artifact-name }}
           docker-bake-digests-file-path: ${{ needs.setup.outputs.ezbookkeeping-docker-digests-file-path }}
@@ -114,9 +122,10 @@ jobs:
           platform: ${{ matrix.platform }}
           platform-name: ${{ matrix.platform-name }}
           docker-push: ${{ needs.setup.outputs.docker-push }}
-          docker-image-name: ${{ vars.DOCKER_IMAGE_NAME }}
-          docker-username: ${{ vars.DOCKER_USERNAME }}
-          docker-password: ${{ secrets.DOCKER_PASSWORD }}
+          docker-image-name: ${{ vars.DOCKER_IMAGE_NAME || format('ghcr.io/{0}', github.repository) }}
+          docker-registry: ${{ vars.DOCKER_IMAGE_NAME == '' && 'ghcr.io' || vars.DOCKER_REGISTRY }}
+          docker-username: ${{ vars.DOCKER_USERNAME || github.actor }}
+          docker-password: ${{ secrets.DOCKER_PASSWORD || secrets.GITHUB_TOKEN }}
           docker-bake-meta-file-path: ${{ needs.setup.outputs.ezbookkeeping-docker-bake-meta-file-path }}
           docker-bake-meta-artifact-name: ${{ needs.setup.outputs.ezbookkeeping-docker-bake-meta-artifact-name }}
           docker-bake-digests-file-path: ${{ needs.setup.outputs.ezbookkeeping-docker-digests-file-path }}
@@ -136,9 +145,10 @@ jobs:
 
       - uses: ./.github/actions/push-linux-docker
         with:
-          docker-image-name: ${{ vars.DOCKER_IMAGE_NAME }}
-          docker-username: ${{ vars.DOCKER_USERNAME }}
-          docker-password: ${{ secrets.DOCKER_PASSWORD }}
+          docker-image-name: ${{ vars.DOCKER_IMAGE_NAME || format('ghcr.io/{0}', github.repository) }}
+          docker-registry: ${{ vars.DOCKER_IMAGE_NAME == '' && 'ghcr.io' || vars.DOCKER_REGISTRY }}
+          docker-username: ${{ vars.DOCKER_USERNAME || github.actor }}
+          docker-password: ${{ secrets.DOCKER_PASSWORD || secrets.GITHUB_TOKEN }}
           docker-bake-meta-file-path: ${{ needs.setup.outputs.ezbookkeeping-docker-bake-meta-file-path }}
           docker-bake-meta-artifact-name: ${{ needs.setup.outputs.ezbookkeeping-docker-bake-meta-artifact-name }}
           docker-bake-digests-file-path: ${{ needs.setup.outputs.ezbookkeeping-docker-digests-file-path }}

@@ -348,8 +348,10 @@ type Config struct {
 	EnableRequestIdHeader bool
 
 	// MCP
-	EnableMCPServer     bool
-	MCPAllowedRemoteIPs []*core.IPPattern
+	EnableMCPServer                    bool
+	EnableMCPFullAccessTools           bool
+	GrantMCPFullAccessToolsToAllTokens bool
+	MCPAllowedRemoteIPs                []*core.IPPattern
 
 	// Database
 	DatabaseConfig     *DatabaseConfig
@@ -759,6 +761,8 @@ func loadMCPServerConfiguration(config *Config, configFile *ini.File, sectionNam
 	var err error
 
 	config.EnableMCPServer = getConfigItemBoolValue(configFile, sectionName, "enable_mcp", false)
+	config.EnableMCPFullAccessTools = getConfigItemBoolValue(configFile, sectionName, "enable_full_access_tools", true)
+	config.GrantMCPFullAccessToolsToAllTokens = getConfigItemBoolValue(configFile, sectionName, "grant_full_access_tools_to_all_tokens", true)
 	config.MCPAllowedRemoteIPs, err = getIPPatterns(configFile, sectionName, "mcp_allowed_remote_ips", "")
 
 	if err != nil {

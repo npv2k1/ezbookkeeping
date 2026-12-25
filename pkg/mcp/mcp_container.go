@@ -13,6 +13,11 @@ import (
 	"github.com/mayswind/ezbookkeeping/pkg/settings"
 )
 
+// mcpToolInputSchemaProvider is implemented by the tool handlers which build input schema by themselves
+type mcpToolInputSchemaProvider interface {
+	InputSchema() *jsonschema.Schema
+}
+
 // MCPContainer contains the all mcp handlers
 type MCPContainer struct {
 	mcpTextContentTools      *orderedmap.OrderedMap[string, MCPToolHandler[MCPTextContent]]
@@ -62,8 +67,9 @@ func (c *MCPContainer) HandleTool(ctx *core.WebContext, callToolReq *MCPCallTool
 	return nil, errs.ErrApiNotFound
 }
 
-// InitializeMCPHandlers initializes the all mcp handlers according to the config
-func InitializeMCPHandlers(config *settings.Config) error {
+// InitializeMCPHandlers initializes the all mcp handlers according to the config,
+// the full access tool handlers are only registered when the full access tools are enabled in config
+func InitializeMCPHandlers(config *settings.Config, fullAccessToolHandlers ...MCPToolHandler[MCPTextContent]) error {
 	container := &MCPContainer{
 		mcpTextContentTools:      orderedmap.New[string, MCPToolHandler[MCPTextContent]](),
 		mcpImageContentTools:     orderedmap.New[string, MCPToolHandler[MCPImageContent]](),
@@ -81,6 +87,16 @@ func InitializeMCPHandlers(config *settings.Config) error {
 	registerMCPTextContentToolHandler(container, MCPQueryTransactionsToolHandler)
 	registerMCPTextContentToolHandler(container, MCPAddTransactionToolHandler)
 	registerMCPTextContentToolHandler(container, MCPDeleteTransactionToolHandler)
+
+	if config != nil && config.EnableMCPFullAccessTools {
+		for _, handler := range fullAccessToolHandlers {
+			if !handler.ToolType().IsFullAccessTool() {
+				return errs.ErrMCPToolNotEnabled
+			}
+
+			registerMCPTextContentToolHandler(container, handler)
+		}
+	}
 
 	Container = container
 	return nil
@@ -116,7 +132,7 @@ func registerMCPToolHandler[T MCPTextContent | MCPImageContent | MCPAudioContent
 }
 
 func handleTool[T MCPTextContent | MCPImageContent | MCPAudioContent | MCPResourceLink | MCPEmbeddedResource](ctx *core.WebContext, handler MCPToolHandler[T], currentConfig *settings.Config, services MCPAvailableServices, callToolReq *MCPCallToolRequest, user *models.User) (any, error) {
-	enabledTools := core.MCPAllTools
+	enabledTools := core.MCPLegacyTools
 
 	if context := ctx.GetTokenContext(); context != "" {
 		var tokenContext models.MCPTokenContext
@@ -130,7 +146,13 @@ func handleTool[T MCPTextContent | MCPImageContent | MCPAudioContent | MCPResour
 		enabledTools = tokenContext.EnabledTools
 	}
 
+	enabledTools = core.GetEffectiveMCPToolsMask(enabledTools, currentConfig != nil && currentConfig.GrantMCPFullAccessToolsToAllTokens)
+
 	if !handler.ToolType().IsEnabled(enabledTools) {
+		if user != nil {
+			log.Warnf(ctx, "[mcp_container.handleTool] user \"uid:%d\" called tool \"%s\" which is not enabled for current token", user.Uid, handler.Name())
+		}
+
 		return nil, errs.ErrMCPToolNotEnabled
 	}
 
@@ -172,7 +194,9 @@ func createNewMCPToolInfo[T MCPTextContent | MCPImageContent | MCPAudioContent |
 		ExpandedStruct: true,
 	}
 
-	if handler.InputType() != nil {
+	if schemaProvider, ok := any(handler).(mcpToolInputSchemaProvider); ok {
+		mcpTool.InputSchema = schemaProvider.InputSchema()
+	} else if handler.InputType() != nil {
 		schema := schemeGenerator.ReflectFromType(handler.InputType())
 		schema.Version = ""
 		mcpTool.InputSchema = schema

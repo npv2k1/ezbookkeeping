@@ -42,7 +42,7 @@
                                         :disabled="generating"
                                         :label="tt('Enable All MCP Tools')"
                                         v-model="mcpTokenEnabledAllMCPTools"
-                                        @update:model-value="$event && (mcpTokenEnabledMCPTools = ALL_MCP_TOOL_NAMES)" />
+                                        @update:model-value="$event && (mcpTokenEnabledMCPTools = allMcpTools.map(tool => tool.name))" />
 
                             <v-select multiple chips closable-chips clearable persistent-placeholder
                                       item-title="displayName" item-value="name"
@@ -135,10 +135,10 @@ import { useTokensStore } from '@/stores/token.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import type { NameAndDisplayName } from '@/core/base.ts';
-import { ALL_MCP_TOOL_NAMES, DEFAULT_ENABLED_MCP_TOOL_NAMES } from '@/consts/mcp.ts';
+import { DEFAULT_ENABLED_MCP_TOOL_NAMES } from '@/consts/mcp.ts';
 import { type TokenGenerateAPIResponse, type TokenGenerateMCPResponse } from '@/models/token.ts';
 
-import { isAPITokenEnabled, isMCPServerEnabled } from '@/lib/server_settings.ts';
+import { isAPITokenEnabled, isMCPServerEnabled, isMCPFullAccessToolsEnabled } from '@/lib/server_settings.ts';
 import { copyTextToClipboard } from '@/lib/ui/common.ts';
 
 const { tt, formatPlural, getAllMCPTools } = useI18n();
@@ -229,7 +229,7 @@ function generateToken(): void {
         type: tokenType.value,
         expiresInSeconds: tokenExpirationTime.value >= 0 ? tokenExpirationTime.value : tokenCustomExpirationTime.value,
         password: currentPassword.value,
-        enabledMCPTools: mcpTokenEnabledAllMCPTools.value ? undefined : mcpTokenEnabledMCPTools.value
+        enabledMCPTools: mcpTokenEnabledAllMCPTools.value ? (isMCPFullAccessToolsEnabled() ? allMcpTools.value.map(tool => tool.name) : undefined) : mcpTokenEnabledMCPTools.value
     }).then(result => {
         generating.value = false;
         currentPassword.value = '';
