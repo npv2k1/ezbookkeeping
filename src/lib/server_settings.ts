@@ -63,6 +63,10 @@ export function isMCPServerEnabled(): boolean {
     return getServerSetting('mcp') === 1;
 }
 
+export function isMCPFullAccessToolsEnabled(): boolean {
+    return getServerSetting('mcpfa') === 1;
+}
+
 export function isTransactionFromAITextRecognitionEnabled(): boolean {
     return getServerSetting('llmtr') === 1;
 }
