@@ -29,3 +29,21 @@ func TestMCPToolTypeIsEnabled_InvalidToolType(t *testing.T) {
 func TestMCPToolTypeIsEnabled_HighBit(t *testing.T) {
 	assert.True(t, MCPToolType(63).IsEnabled(4611686018427387904))
 }
+
+func TestMCPLegacyToolsMask(t *testing.T) {
+	assert.Equal(t, int64(255), MCPLegacyTools)
+	assert.True(t, MCP_TOOL_TYPE_DELETE_TRANSACTION.IsEnabled(MCPLegacyTools))
+	assert.False(t, MCP_TOOL_TYPE_GET_TRANSACTION.IsEnabled(MCPLegacyTools))
+	assert.False(t, MCP_TOOL_TYPE_DELETE_CUSTOM_EXCHANGE_RATE.IsEnabled(MCPLegacyTools))
+	assert.True(t, MCP_TOOL_TYPE_DELETE_CUSTOM_EXCHANGE_RATE.IsEnabled(MCPAllTools))
+	assert.True(t, MCPAllTools > 0)
+	assert.LessOrEqual(t, int64(MCP_TOOL_MAX_TYPE_VALUE), int64(62))
+}
+
+func TestMCPToolTypeIsFullAccessTool(t *testing.T) {
+	assert.False(t, MCP_TOOL_TYPE_ADD_TRANSACTION.IsFullAccessTool())
+	assert.False(t, MCP_TOOL_TYPE_DELETE_TRANSACTION.IsFullAccessTool())
+	assert.True(t, MCP_TOOL_TYPE_GET_TRANSACTION.IsFullAccessTool())
+	assert.True(t, MCP_TOOL_TYPE_DELETE_CUSTOM_EXCHANGE_RATE.IsFullAccessTool())
+	assert.False(t, MCPToolType(63).IsFullAccessTool())
+}

@@ -294,6 +294,14 @@ func (c *WebContext) isTrustedProxy() bool {
 	return false
 }
 
+// WrapWebContextWithTrustedProxiesOf returns a context wrapped by this file, which uses the same trusted proxies of the given context
+func WrapWebContextWithTrustedProxiesOf(ginCtx *gin.Context, c *WebContext) *WebContext {
+	return &WebContext{
+		Context:        ginCtx,
+		trustedProxies: c.trustedProxies,
+	}
+}
+
 // WrapWebContext returns a context wrapped by this file
 func WrapWebContext(ginCtx *gin.Context, trustedCIDRs []*net.IPNet) *WebContext {
 	return &WebContext{
