@@ -146,6 +146,8 @@ func handleTool[T MCPTextContent | MCPImageContent | MCPAudioContent | MCPResour
 		enabledTools = tokenContext.EnabledTools
 	}
 
+	enabledTools = core.GetEffectiveMCPToolsMask(enabledTools, currentConfig != nil && currentConfig.GrantMCPFullAccessToolsToAllTokens)
+
 	if !handler.ToolType().IsEnabled(enabledTools) {
 		if user != nil {
 			log.Warnf(ctx, "[mcp_container.handleTool] user \"uid:%d\" called tool \"%s\" which is not enabled for current token", user.Uid, handler.Name())

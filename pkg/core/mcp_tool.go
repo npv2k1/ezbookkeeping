@@ -84,7 +84,20 @@ const (
 
 	// MCPAllTools is the mask of all currently supported tools
 	MCPAllTools int64 = (1 << MCP_TOOL_MAX_TYPE_VALUE) - 1
+
+	// MCPFullAccessTools is the mask of the full access tools
+	MCPFullAccessTools int64 = MCPAllTools & ^MCPLegacyTools
 )
+
+// GetEffectiveMCPToolsMask returns the tool mask used for permission checking,
+// when grantFullAccessToolsToAllTokens is true, the token which does not select any full access tool is granted all full access tools
+func GetEffectiveMCPToolsMask(mask int64, grantFullAccessToolsToAllTokens bool) int64 {
+	if !grantFullAccessToolsToAllTokens || mask < 0 || mask&MCPFullAccessTools != 0 {
+		return mask
+	}
+
+	return mask | MCPFullAccessTools
+}
 
 // IsEnabled returns whether the tool is enabled in the given permission mask
 func (t MCPToolType) IsEnabled(mask int64) bool {

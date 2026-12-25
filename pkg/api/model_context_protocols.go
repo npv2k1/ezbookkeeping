@@ -186,6 +186,8 @@ func (a *ModelContextProtocolAPI) ListToolsHandler(c *core.WebContext, jsonRPCRe
 		enabledTools = tokenContext.EnabledTools
 	}
 
+	enabledTools = core.GetEffectiveMCPToolsMask(enabledTools, a.CurrentConfig().GrantMCPFullAccessToolsToAllTokens)
+
 	mcpVersion := a.getMCPVersion(c)
 	toolsInfo := mcp.Container.GetMCPTools()
 	finalToolsInfos := make([]*mcp.MCPTool, 0, len(toolsInfo))

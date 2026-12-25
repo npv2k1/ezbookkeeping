@@ -41,6 +41,7 @@ jobs:
             type=raw,value=SNAPSHOT-{{date 'YYYYMMDD'}}-${{ github.run_id }}
             type=raw,value=SNAPSHOT-{{date 'YYYYMMDD'}}
             type=raw,value=latest-snapshot
+            type=raw,value=latest
 
       - name: Set up variables
         id: variable

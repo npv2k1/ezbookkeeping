@@ -424,3 +424,53 @@ func TestMCPContainerHandleTool_TokenWithoutContextCannotUseFullAccessTools(t *t
 	assert.NotNil(t, actual)
 	assert.True(t, called)
 }
+
+func TestMCPContainerHandleTool_GrantFullAccessToolsToAllTokens(t *testing.T) {
+	previousContainer := Container
+	t.Cleanup(func() {
+		Container = previousContainer
+	})
+
+	called := false
+	fullAccessTool := NewMCPApiBridgeToolHandler(&MCPApiBridgeToolDefinition{
+		ToolType:   core.MCP_TOOL_TYPE_GET_TRANSACTION,
+		Name:       "get_transaction",
+		HttpMethod: http.MethodGet,
+		Handler: func(c *core.WebContext) (any, *errs.Error) {
+			called = true
+			return "ok", nil
+		},
+	})
+
+	config := &settings.Config{EnableMCPFullAccessTools: true, GrantMCPFullAccessToolsToAllTokens: true}
+	err := InitializeMCPHandlers(config, fullAccessTool)
+	assert.Nil(t, err)
+
+	request := &MCPCallToolRequest{Name: "get_transaction"}
+
+	// token created before upgrading (no token context)
+	actual, err := Container.HandleTool(newTestBridgeContext(t), request, &models.User{Uid: 1}, config, nil)
+	assert.Nil(t, err)
+	assert.NotNil(t, actual)
+	assert.True(t, called)
+
+	// token which only selected legacy tools
+	called = false
+	context := newTestBridgeContext(t)
+	context.SetTokenRecord(&models.TokenRecord{
+		Context: `{"enabledTools":"64"}`,
+	})
+	_, err = Container.HandleTool(context, request, &models.User{Uid: 1}, config, nil)
+	assert.Nil(t, err)
+	assert.True(t, called)
+
+	// token which explicitly selected other full access tools
+	called = false
+	bit := int64(1) << (core.MCP_TOOL_TYPE_DELETE_ACCOUNT - 1)
+	context.SetTokenRecord(&models.TokenRecord{
+		Context: `{"enabledTools":"` + strconv.FormatInt(bit, 10) + `"}`,
+	})
+	_, err = Container.HandleTool(context, request, &models.User{Uid: 1}, config, nil)
+	assert.Equal(t, errs.ErrMCPToolNotEnabled, err)
+	assert.False(t, called)
+}

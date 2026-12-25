@@ -47,3 +47,19 @@ func TestMCPToolTypeIsFullAccessTool(t *testing.T) {
 	assert.True(t, MCP_TOOL_TYPE_DELETE_CUSTOM_EXCHANGE_RATE.IsFullAccessTool())
 	assert.False(t, MCPToolType(63).IsFullAccessTool())
 }
+
+func TestGetEffectiveMCPToolsMask(t *testing.T) {
+	assert.Equal(t, MCPLegacyTools, GetEffectiveMCPToolsMask(MCPLegacyTools, false))
+	assert.Equal(t, MCPAllTools, GetEffectiveMCPToolsMask(MCPLegacyTools, true))
+
+	onlyQuery := int64(1) << (MCP_TOOL_TYPE_QUERY_TRANSACTIONS - 1)
+	assert.Equal(t, onlyQuery|MCPFullAccessTools, GetEffectiveMCPToolsMask(onlyQuery, true))
+
+	explicit := onlyQuery | int64(1)<<(MCP_TOOL_TYPE_GET_TRANSACTION-1)
+	assert.Equal(t, explicit, GetEffectiveMCPToolsMask(explicit, true))
+	assert.False(t, MCP_TOOL_TYPE_DELETE_ACCOUNT.IsEnabled(GetEffectiveMCPToolsMask(explicit, true)))
+
+	assert.Equal(t, int64(-1), GetEffectiveMCPToolsMask(-1, true))
+	assert.Equal(t, MCPFullAccessTools, GetEffectiveMCPToolsMask(0, true))
+	assert.Equal(t, int64(0), MCPFullAccessTools&MCPLegacyTools)
+}
